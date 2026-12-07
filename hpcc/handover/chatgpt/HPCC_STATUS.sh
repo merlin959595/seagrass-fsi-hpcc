@@ -6,6 +6,7 @@ import datetime
 import json
 import os
 from pathlib import Path
+from decimal import Decimal
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ seed = root / "production-space-resume-21975.rnvP2U"
 old = root / "production-space-resume-20775.wJe2qA"
 archive = home / "HPCC-Probe-archive-20261207.yD6nhf"
 environment = "hpcc-implicit-002"
-dt = 0.000125
+dt = Decimal("0.000125")
 if len(sys.argv) != 1:
     sys.exit("Usage: bash HPCC_STATUS.sh (no arguments)")
 
@@ -71,6 +72,11 @@ def windows(path):
             rows[number] = (total, count, converged)
     return rows
 
+def advance(path):
+    matches = [match for line in read_tail(path)
+               if (match := re.search(r"in advance: it (\d+) .*time-window (\d+), t ([\d.eE+-]+)", line))]
+    return (int(matches[-1][1]), int(matches[-1][2]), Decimal(matches[-1][3])) if matches else None
+
 def check_stage(case, report):
     flow = case / "runs" / environment / "fluid"
     solid = flow.parent / "solid"
@@ -90,7 +96,10 @@ def check_stage(case, report):
         evidence(case / "fluid.log", r"^Time = |^Courant Number|^Mesh Courant Number|SEAGRASS_MESH_GUARD", 11)
         for pattern in (r"^Time = ", r"^Courant Number", r"^Mesh Courant Number", r"SEAGRASS_MESH_GUARD"):
             evidence(case / "fluid.log", pattern, 1)
-        evidence(case / "solid.log", r"converg|restart|residual force|increment size|error|Total CalculiX Time", 5)
+        for name in ("fluid.log", "solid.log"):
+            evidence(case / name, r"in advance: it ", 2)
+        evidence(case / "solid.log", r"relative two-norm diff|convergence measures fulfilled", 4)
+        evidence(case / "solid.log", r"largest residual force|restart|increment size|error|Total CalculiX Time", 4)
         evidence(case / "fluid.log", r"FOAM FATAL|MPI_ABORT|SIG(FPE|SEGV)|No space|Disk quota|coupling.*fail|guard.*fail", 4)
         evidence(solid / "precice-Solid-watchpoint-Blade-Tip.log", r"^\s*[0-9]", 1)
         print("Live watchpoint line uses relative time and may contain displacement increments.")
@@ -223,10 +232,23 @@ for jid, control in active:
         matches = [m for line in read_tail(output)
                    if (m := re.search(rf"^THREE_DAY_FSI_START {jid} ([0-9.]+) ([0-9.]+)", line))]
         relative = check_stage(case, True)
-        if matches and relative:
-            print(f"OBSERVED_COMMON_CONVERGENCE {float(matches[-1][1]) + relative * dt:.6f} s window={relative}")
-        else:
-            print("No newer common convergence established by the readable iteration logs.")
+        fluid_progress = advance(case / "fluid.log")
+        solid_progress = advance(case / "solid.log")
+        if matches:
+            start = Decimal(matches[-1][1])
+            if relative:
+                print(f"OBSERVED_COMMON_CONVERGENCE {start + relative * dt:.6f} s window={relative}")
+            if fluid_progress and solid_progress:
+                # Native advance logs give a lower bound while the iteration tables are buffered.
+                step = min(fluid_progress[1] - 1, solid_progress[1] - 1)
+                elapsed = min(fluid_progress[2], solid_progress[2])
+                if step > relative and abs(elapsed - step * dt) < Decimal("0.00000001"):
+                    print(f"OBSERVED_BOTH_ADVANCED {start + elapsed:.6f} s through window={step}; "
+                          "native logs, not a published checkpoint")
+                elif not relative:
+                    print("No completed common window established yet.")
+            elif not relative:
+                print("No newer common convergence established by the readable logs.")
     else:
         print("No job-specific stage directory yet; inspect startup audit, not prior-job logs.")
 for control in sorted(controllers):
