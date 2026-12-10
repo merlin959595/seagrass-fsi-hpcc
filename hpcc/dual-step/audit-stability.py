@@ -98,6 +98,26 @@ def main():
             metrics[name]["expected"]=len(expected)
             metrics[name]["complete_grid"]=len(used)==len(expected)
         summary["windows"][str(span)]=metrics
+    parser_window = D(".5")
+    core = {
+        "tip_x_m": {t: v[0] for t,v in tip.items() if end-parser_window < t <= end},
+        "tip_z_m": {t: v[2] for t,v in tip.items() if end-parser_window < t <= end},
+        "drag_N": {t: v[0] for t,v in force.items() if end-parser_window < t <= end}
+    }
+    if summary["windows"]["0.5"]["tip_m"]["complete_grid"] and summary["windows"]["0.5"]["force_N"]["complete_grid"]:
+        sampling = {}
+        for step in map(D, ("0.005", "0.01", "0.025", "0.05", "0.0625")):
+            entry = {}
+            for name, table in core.items():
+                reference = list(table.values())
+                sample = [v for t,v in table.items() if t % step == 0]
+                if not sample: continue
+                peak, mean = max(map(abs,reference)), statistics.fmean(reference)
+                entry[name] = {"samples":len(sample),
+                               "peak_absolute_value_error_pct":100*abs(max(map(abs,sample))-peak)/peak,
+                               "mean_error_pct":100*abs(statistics.fmean(sample)-mean)/abs(mean)}
+            sampling[str(step)] = entry
+        summary["late_0_5s_global_clock_decimation"] = sampling
     print(json.dumps(summary,indent=2))
 if __name__=="__main__":
     main()
