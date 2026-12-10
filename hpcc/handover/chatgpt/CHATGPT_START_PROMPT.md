@@ -1,5 +1,7 @@
 # 普通 ChatGPT 的启动提示词
 
+当前交接以 [CURRENT_STATE.md](CURRENT_STATE.md) 的 2026-12-11 状态为准。0.000125 s 正式参考组和独立 0.00125 s 从零资格组分开判断。参考组若确认结构稳定变形即可完成，也可用可辨的稳定周期作为结论。只有在 HPCC 明确允许、完整检查点和续算条件都合格后恢复被管理员挂起的任务。大步长资格未通过时保留日志，继续诊断原始 MeshCo 超限。
+
 将以下正文发送给普通 ChatGPT，并附上同目录的 [CURRENT_STATE.md](CURRENT_STATE.md)、[HPCC_COMMANDS.md](HPCC_COMMANDS.md)、[TROUBLESHOOTING.md](TROUBLESHOOTING.md) 和执行输出。
 
 ---
