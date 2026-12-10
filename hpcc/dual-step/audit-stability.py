@@ -38,7 +38,7 @@ def main():
                 t=D(row["time_s"])
                 if not end-D("0.5")<=t<=end:
                     continue
-                case=row["source_stage"]
+                case=row["source"]
                 if (root/case).resolve() not in cases or int(row["node_count"])!=105:
                     continue
                 xyz=tuple(float(row[f"ntip_mean_d{a}_m"]) for a in "xyz")
