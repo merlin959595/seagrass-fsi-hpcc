@@ -6,6 +6,8 @@
 
 ## 分类目录
 
+- [单株与六株阵列 CFD–FSI 科研输出及续算标准](../hpcc/science-output/CFD-FSI-OUTPUT.md)覆盖物理时间采样、数据保全、续算和独立验收。
+
 - [**经验专栏 / Practical lessons**](experiences/README.md)：把真实修复结果提炼成可复用的技术经验。置顶：[三维海草 ALE–FSI 跨 Slurm 作业：增量位移修正、G0–G3 验收与三天 91543 全量备份续算交接](experiences/2026-11-19-seagrass-ale-fsi-restart-practice.md)。
 - [动态网格保护与建模前验收 / Dynamic mesh guards and pre-production qualification](experiences/2026-11-30-seagrass-ale-fsi-mesh-guard-practice.md)：从主链原生失败与通过日志提炼网格运动预演、局部修复、结果验收和长程接力经验。
 - [问题复盘 / Case studies](cases/2026-11-16-cross-job-ale-fsi-restart.md)：2026-11-16 三维海草 FSI 跨 Slurm 作业续算问题。保留时间线、失败方案、首次 ALE 偏差证据、增量耦合修复候选与验收情况。
