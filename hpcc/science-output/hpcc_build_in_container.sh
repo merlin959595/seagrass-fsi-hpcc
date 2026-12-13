@@ -3,7 +3,11 @@ set -eo pipefail
 bundle=$1
 out=$2
 export WM_MPLIB=SYSTEMOPENMPI
+set +eu
 source /usr/lib/openfoam/openfoam2512/etc/bashrc
+source_rc=$?
+set -e
+test "$source_rc" = 0
 export PATH="/opt/precice-3.4.1-ompi5/bin:/opt/openmpi-5.0.7/bin:$PATH"
 export LD_LIBRARY_PATH="/opt/scotch-compat/lib:/opt/precice-3.4.1-ompi5/lib:/opt/precice-3.4.1-ompi5/lib64:/opt/openmpi-5.0.7/lib:/opt/openmpi-5.0.7/lib64:${LD_LIBRARY_PATH:-}"
 export PKG_CONFIG_PATH="/opt/precice-3.4.1-ompi5/lib/pkgconfig:/opt/precice-3.4.1-ompi5/lib64/pkgconfig:${PKG_CONFIG_PATH:-}"
