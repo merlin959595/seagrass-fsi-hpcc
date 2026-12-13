@@ -11,7 +11,6 @@ printf 'QUALIFICATION_START %s\n' "$(date -Is)"
 df -B1 --output=used,avail,iused,iavail,target "$HOME" "/data/icto/$USER"
 export SINGULARITYENV_SLURM_JOB_ID="$SLURM_JOB_ID"
 singularity exec --cleanenv -B /data/icto:/data/icto:ro "$HOME/seagrass-fsi-ompi507-scotch-time.sif" \
-    /bin/bash "$r/repair-96764-github-20261122-v3/code-v5/run-96764-container.sh" \
-    "$bundle/qualify_native_single.py" "$recipe" "$marker" "$materials" "$lib"
+    /bin/bash "$bundle/hpcc_qualify_inner.sh" "$bundle" "$recipe" "$marker" "$materials" "$lib"
 df -B1 --output=used,avail,iused,iavail,target "$HOME" "/data/icto/$USER"
 printf 'QUALIFICATION_END %s\n' "$(date -Is)"
