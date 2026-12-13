@@ -1,6 +1,7 @@
 """Run an isolated fluid science qualification with the frozen single-blade relay."""
 import argparse
 import importlib.util
+import inspect
 import json
 import os
 from pathlib import Path
@@ -56,7 +57,16 @@ def run(args):
     if not (os.statvfs(case).f_flag & os.ST_RDONLY):
         raise ValueError("Production source and archives must be mounted read-only")
     driver = repair.import_driver(prev.prior / "resume-stage-aware.py")
-    original_build = driver.build_private_stage
+    # The formal builder pins an ICTO root. Keep its fresh-directory and
+    # source-overlap checks while relocating only the private qualification.
+    build_source = inspect.getsource(driver.build_private_stage)
+    former_guard = f"destination.parent != Path('{recipe.root}')"
+    if build_source.count(former_guard) != 1:
+        raise ValueError("Could not identify the frozen destination guard")
+    scope = dict(vars(driver), SCIENCE_TRIAL_PARENT=receipt)
+    exec(compile(build_source.replace(former_guard, "destination.parent != SCIENCE_TRIAL_PARENT"),
+                 driver.__file__, "exec"), scope)
+    original_build = scope["build_private_stage"]
     original_copy = shutil.copytree
     original_load = driver.load_core
     package = Path(__file__).resolve().parent
@@ -116,6 +126,7 @@ def run(args):
         recipe.motion_check(tet, checked, False)
 
     driver.validate_motion = validate_motion
+    scope["validate_motion"] = validate_motion
     driver.build_private_stage = build
     driver.load_core = load_frozen_core
     popen = subprocess.Popen
@@ -136,6 +147,12 @@ def run(args):
         driver.run_trial(prev.base, parent, work, args.windows, core_path, job, False)
     finally:
         subprocess.Popen = popen
+    result = json.loads((work/"FSI_SEGMENT_RESULT.json").read_text())
+    if (result["status"] != "FSI_LONG_SEGMENT_PASS" or
+            result["participant_exit_codes"] != {"fluid": 0, "solid": 0} or
+            result["native_terminal_mesh"]["status"] != "PASS" or
+            result["accepted_windows"] != args.windows):
+        raise RuntimeError("Native qualification did not complete all requested windows")
 
 
 if __name__ == "__main__":
